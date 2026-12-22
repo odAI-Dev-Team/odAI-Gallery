@@ -2,6 +2,11 @@ name: Modul melden / Report a module
 description: Ein Modul funktioniert nicht oder verstößt gegen die Regeln. Gefahren bitte über SECURITY.md.
 labels: [meldung]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        **Dieses Formular ist öffentlich.** Rechtswidrige Inhalte melde bitte per E-Mail an odAIDevTeam@icloud.com (REGELN.md, Abschnitt 4), damit dein Name nicht öffentlich wird.
+        **This form is public.** Please report illegal content by email to odAIDevTeam@icloud.com (REGELN.md, section 4), so your name stays private.
   - type: input
     id: modul
     attributes:
