@@ -1,0 +1,7 @@
+{
+  "format": 1,
+  "titel": "Mein Modul",
+  "listen": [
+    { "liste": "default", "darstellung": "liste", "felder": ["titel", "faellig"] }
+  ]
+}
