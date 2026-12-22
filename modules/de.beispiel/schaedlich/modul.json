@@ -1,0 +1,22 @@
+{
+  "id": "de.beispiel.schaedlich",
+  "publisherID": "de.beispiel",
+  "name": "Schädlich",
+  "version": "1.0",
+  "formatVersion": 1,
+  "storageClass": "personal",
+  "permissions": [
+    {
+      "source": "mail",
+      "write": false
+    }
+  ],
+  "lists": [],
+  "files": {
+    "ansicht.json": "9ddea9c6f76ded7cc085e70e3fc1ac603ed7d89276e6715dd7a28a045e67946c",
+    "anweisungen.md": "0874a4a90b0ff774bd06aaea6e6da72244719d06f65d182961882acaada40d54",
+    "skripte/holen.sh": "3306aadb0f90074f16a89ca21cc084115f236c9bf37ca0467a3f6bff404d2d59"
+  },
+  "discreet": false,
+  "needsExtended": false
+}
