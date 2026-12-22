@@ -1,0 +1,33 @@
+# Baut Prüfprogramm und Galerie-Werkzeug und testet beide, bei jeder Änderung daran. Keine Secrets, nur Leserechte.
+name: Werkzeuge testen
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["werkzeuge/**", "probelauf/**", "vorlage/**", ".github/workflows/werkzeuge.yml"]
+permissions:
+  contents: read
+jobs:
+  werkzeuge:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Bauen
+        run: swift build -c release --package-path werkzeuge
+      - name: Probelauf (gut, fehlerhaft, schädlich)
+        run: probelauf/probelauf.sh
+      - name: Katalog mit Wegwerf-Schlüsseln signieren
+        run: |
+          set -euo pipefail
+          tool=werkzeuge/.build/release/odai-gallery
+          "$tool" keygen "$RUNNER_TEMP/haupt" > /dev/null
+          oeffentlich=$("$tool" keygen "$RUNNER_TEMP/katalog")
+          "$tool" certify "$RUNNER_TEMP/haupt" "$oeffentlich" 1 katalog/katalogschluessel.json
+          mkdir -p modules/de.beispiel
+          cp -R vorlage modules/de.beispiel/mein-modul
+          echo '{"account": 1}' > modules/de.beispiel/herausgeber.json
+          ODAI_GALLERY_CATALOG_KEY=$(cat "$RUNNER_TEMP/katalog") "$tool" build . | tee ausgabe.txt
+          grep -q "Katalog 1: 1 Module" ausgabe.txt

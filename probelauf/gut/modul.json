@@ -1,0 +1,21 @@
+{
+  "id": "de.beispiel.gut",
+  "publisherID": "de.beispiel",
+  "name": "Gut",
+  "version": "1.0",
+  "formatVersion": 1,
+  "storageClass": "personal",
+  "permissions": [
+    {
+      "source": "mail",
+      "write": false
+    }
+  ],
+  "lists": [],
+  "files": {
+    "ansicht.json": "9ddea9c6f76ded7cc085e70e3fc1ac603ed7d89276e6715dd7a28a045e67946c",
+    "anweisungen.md": "0874a4a90b0ff774bd06aaea6e6da72244719d06f65d182961882acaada40d54"
+  },
+  "discreet": false,
+  "needsExtended": false
+}

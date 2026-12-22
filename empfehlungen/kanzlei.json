@@ -1,0 +1,15 @@
+{
+  "budget": "quality",
+  "format": 1,
+  "id": "kanzlei",
+  "name": "Kanzlei",
+  "privacy": "redacted",
+  "speed": "thorough",
+  "summary": "Verträge und Schriftsätze gründlich, Mandantendaten nur ersetzt in die Cloud.",
+  "tasks": [
+    "shortMessage",
+    "summarize",
+    "askDocuments",
+    "reviewContract"
+  ]
+}

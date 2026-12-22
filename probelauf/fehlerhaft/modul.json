@@ -1,0 +1,21 @@
+{
+  "id": "de.beispiel.fehlerhaft",
+  "publisherID": "de.beispiel",
+  "name": "Fehlerhaft",
+  "version": "1.0",
+  "formatVersion": 1,
+  "storageClass": "personal",
+  "permissions": [
+    {
+      "source": "mail",
+      "write": false
+    }
+  ],
+  "lists": [],
+  "files": {
+    "ansicht.json": "0f2d040a69ff454d276adb89b54d043fce5e21ae83ebddec949eb6e3398e8d9c",
+    "anweisungen.md": "0874a4a90b0ff774bd06aaea6e6da72244719d06f65d182961882acaada40d54"
+  },
+  "discreet": true,
+  "needsExtended": false
+}

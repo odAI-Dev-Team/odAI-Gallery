@@ -1,0 +1,57 @@
+# Signier-Ablauf, getrennt vom Prüf-Ablauf: nur von Hand, nur im Hauptzweig, in der geschützten Umgebung „katalog“
+# (jede Nutzung braucht eine Freigabe). Prüft alle Module erneut mit dem Prüfprogramm aus dem Hauptzweig.
+# Der Katalog wird auf GitHub Pages veröffentlicht, nichts wird in den geschützten Hauptzweig geschrieben.
+name: Katalog signieren
+on:
+  workflow_dispatch:
+    inputs:
+      erster_katalog:
+        description: Nur beim allerersten Mal ankreuzen (es gibt noch keinen Katalog)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: katalog
+  cancel-in-progress: false
+jobs:
+  signieren:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    environment: katalog
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Werkzeuge bauen
+        run: swift build -c release --package-path werkzeuge --product odai-gallery
+      - name: Bisherigen Katalog holen (für die fortlaufende Nummer)
+        env:
+          URL: https://odai-dev-team.github.io/odAI-Gallery/katalog/katalog.json
+          ERSTER: ${{ inputs.erster_katalog }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sSL --retry 3 -o alt.json -w '%{http_code}' "$URL")
+          if [ "$code" = 200 ]; then mv alt.json katalog/katalog.json
+          elif [ "$code" = 404 ] && [ "$ERSTER" = true ]; then rm -f alt.json
+          else echo "Bisheriger Katalog nicht erreichbar ($code), Abbruch."; exit 1; fi
+      - name: Katalog bauen und signieren
+        env:
+          ODAI_GALLERY_CATALOG_KEY: ${{ secrets.KATALOG_SCHLUESSEL }}
+        run: werkzeuge/.build/release/odai-gallery build .
+      - name: Seite zusammenstellen
+        run: mkdir -p seite/katalog && cp katalog/katalog.json seite/katalog/
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: seite
+  veroeffentlichen:
+    needs: signieren
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0

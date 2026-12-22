@@ -1,0 +1,15 @@
+{
+  "budget": "saving",
+  "format": 1,
+  "id": "schule",
+  "name": "Schule",
+  "privacy": "localOnly",
+  "speed": "fast",
+  "summary": "Alles bleibt im Haus, schnell und sparsam.",
+  "tasks": [
+    "translate",
+    "creative",
+    "summarize",
+    "mathLogic"
+  ]
+}

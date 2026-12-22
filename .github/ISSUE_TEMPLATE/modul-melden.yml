@@ -1,0 +1,28 @@
+name: Modul melden / Report a module
+description: Ein Modul funktioniert nicht oder verstößt gegen die Regeln. Gefahren bitte über SECURITY.md.
+labels: [meldung]
+body:
+  - type: input
+    id: modul
+    attributes:
+      label: Kennung / Module ID
+      placeholder: de.beispiel.mein-modul
+    validations:
+      required: true
+  - type: dropdown
+    id: grund
+    attributes:
+      label: Grund / Reason
+      options:
+        - Funktioniert nicht / Doesn't work
+        - Rechte passen nicht / Permissions don't fit
+        - Personendaten / Personal data
+        - Lizenz / License
+        - Anderes / Other
+    validations:
+      required: true
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Was ist passiert? / What happened?
+      description: Bitte keine echten Personendaten einfügen. / Please don't paste real personal data.

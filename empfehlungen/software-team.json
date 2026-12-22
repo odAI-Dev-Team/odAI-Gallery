@@ -1,0 +1,15 @@
+{
+  "budget": "balanced",
+  "format": 1,
+  "id": "software",
+  "name": "Software-Team",
+  "privacy": "allowed",
+  "speed": "balanced",
+  "summary": "Code und Architektur, Cloud erlaubt, ausgewogen.",
+  "tasks": [
+    "webResearch",
+    "explainCode",
+    "buildFeature",
+    "architecture"
+  ]
+}

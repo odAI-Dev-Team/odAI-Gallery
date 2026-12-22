@@ -1,0 +1,24 @@
+name: Operation vorschlagen / Suggest an operation
+description: Eine neue feste Netz-Operation für Stufe 2, die odAI selbst ausführt.
+labels: [operation]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Kurzer Name / Short name
+      placeholder: wetter.vorhersage
+    validations:
+      required: true
+  - type: textarea
+    id: zweck
+    attributes:
+      label: Wofür braucht man sie? / What is it for?
+    validations:
+      required: true
+  - type: textarea
+    id: quelle
+    attributes:
+      label: Welcher Dienst, welche Angaben werden gesendet? / Which service, which data is sent?
+      description: Bitte auch die Nutzungsbedingungen des Dienstes verlinken. / Please link the service's terms too.
+    validations:
+      required: true

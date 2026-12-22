@@ -1,0 +1,57 @@
+# Prüf-Ablauf für Pull Requests: nur Leserechte, keine Secrets, Actions auf festen Commits.
+# Bewusst kein pull_request_target. Das Prüfprogramm kommt aus dem Hauptzweig, nicht aus dem Pull Request.
+name: Prüfen
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: pruefen-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  pruefen:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Pull Request holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prüfprogramm aus dem Hauptzweig holen
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: basis
+          sparse-checkout: |
+            werkzeuge
+            probelauf
+            vorlage
+          persist-credentials: false
+      - name: Prüfprogramm bauen
+        run: swift build -c release --package-path basis/werkzeuge --product odai-module-check
+      - name: Probelauf des Prüfprogramms
+        run: basis/probelauf/probelauf.sh "$PWD/basis/werkzeuge/.build/release/odai-module-check"
+      - name: Geänderte Module prüfen
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          checker="$PWD/basis/werkzeuge/.build/release/odai-module-check"
+          cd pr
+          # Nur Ordner der Form modules/<herausgeber>/<modul>, aus Kleinbuchstaben, Ziffern, Punkt und Bindestrich.
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" -- modules \
+            | awk -F/ 'NF >= 3 { print $1 "/" $2 "/" $3 }' | sort -u > ../geaendert.txt
+          status=0
+          while IFS= read -r folder; do
+            [ "${folder##*/}" = "herausgeber.json" ] && continue
+            if ! printf '%s' "$folder" | grep -Eq '^modules/[a-z0-9.-]+/[a-z0-9-]+$'; then
+              echo "Ordnername nicht erlaubt" >> "$GITHUB_STEP_SUMMARY"; status=1; continue
+            fi
+            [ -d "$folder" ] || { echo "Entfernt: $folder" >> "$GITHUB_STEP_SUMMARY"; continue; }
+            [ -f "$(dirname "$folder")/herausgeber.json" ] || { echo "herausgeber.json fehlt: $folder" >> "$GITHUB_STEP_SUMMARY"; status=1; }
+            "$checker" "$folder" >> "$GITHUB_STEP_SUMMARY" || status=1
+          done < ../geaendert.txt
+          exit $status

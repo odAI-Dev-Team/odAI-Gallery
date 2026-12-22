@@ -1,0 +1,22 @@
+name: Stufe 3 anfragen / Request level 3
+description: Skripte, Node-Werkzeuge oder Mail-Automatik gibt es nur auf Einladung.
+labels: [stufe-3]
+body:
+  - type: input
+    id: modul
+    attributes:
+      label: Geplante Kennung / Planned module ID
+    validations:
+      required: true
+  - type: textarea
+    id: zweck
+    attributes:
+      label: Wofür braucht das Modul Stufe 3? / Why does it need level 3?
+    validations:
+      required: true
+  - type: textarea
+    id: zugriffe
+    attributes:
+      label: Was liest und schreibt das Modul, welche Netzziele? / What does it read and write, which network targets?
+    validations:
+      required: true
