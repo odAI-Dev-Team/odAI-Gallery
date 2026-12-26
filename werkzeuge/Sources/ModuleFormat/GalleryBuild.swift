@@ -57,11 +57,12 @@ public enum GalleryBuild {
                 guard report.passed, let id = report.moduleID, let version = report.version else {
                     throw Problem.failedCheck("\(publisher)/\(name)", report.errors.map(\.text))
                 }
-                // Kennung herausgeber.modul, passend zum Ordner.
-                guard id == "\(publisher).\(name)" || id.hasSuffix(".\(publisher).\(name)") else { throw Problem.wrongFolder("\(publisher)/\(name)") }
+                // Kennung genau herausgeber.modul, passend zum Ordner, und Herausgeber im Manifest gleich dem Ordner.
+                guard id == "\(publisher).\(name)" else { throw Problem.wrongFolder("\(publisher)/\(name)") }
                 guard !entries.contains(where: { $0.id == id }) else { throw Problem.duplicate(id) }
                 let manifestData = try Data(contentsOf: package.appending(path: ModuleCheck.manifestName))
                 let manifest = try JSONDecoder().decode(ModuleManifest.self, from: manifestData)
+                guard manifest.publisherID == publisher else { throw Problem.wrongFolder("\(publisher)/\(name)") }
                 entries.append(GalleryCatalog.Entry(id: id, name: manifest.name, version: version, publisherAccount: account,
                                                     manifestSHA256: ModuleCheck.sha256(manifestData), level: report.level,
                                                     reviewed: lists.reviewed.contains("\(id)@\(version)")))
