@@ -167,7 +167,10 @@ public enum GalleryTrust {
     }
 
     /// Darf diese Version jetzt installiert oder aktualisiert werden?
-    public static func mayInstall(_ entry: GalleryCatalog.Entry, accepted: Accepted) -> Bool {
+    public static func mayInstall(_ entry: GalleryCatalog.Entry, accepted: Accepted,
+                                  highestLevel: ModulePermissionLevel = .highestOnThisPlatform) -> Bool {
+        // Stufe 3 nur auf dem Mac, auch wenn geprüft.
+        guard entry.level <= highestLevel else { return false }
         guard !accepted.isExpired, !accepted.catalog.isBlocked(entry.id, version: entry.version),
               !accepted.catalog.isWithdrawn(entry.id) else { return false }
         // Stufe 3 aus der Galerie nur „Geprüft von odAI“.
