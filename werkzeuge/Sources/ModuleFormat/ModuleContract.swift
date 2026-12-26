@@ -25,6 +25,19 @@ public enum ModulePermissionLevel: Int, Codable, Sendable, Comparable, CaseItera
     case extended = 3
 
     public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
+
+    /// Höchste Stufe, die auf einer Plattform laufen darf. Stufe 3 (Skripte) nur auf dem Mac: iPhone, iPad, Vision
+    /// und TV laden nur Stufe 1 und 2, weil Apple dort keine nachgeladenen Skripte erlaubt (Lückenliste Nr. 6).
+    public static func highest(isMac: Bool) -> Self { isMac ? .extended : .operations }
+
+    /// Höchste Stufe auf diesem Gerät.
+    public static var highestOnThisPlatform: Self {
+        #if os(macOS)
+        highest(isMac: true)
+        #else
+        highest(isMac: false)
+        #endif
+    }
 }
 
 /// Feste Datenquellen, die ein Modul lesen darf (dazu Projekte, Scan/Foto, Teilen-Menü; keine Kontakte).
