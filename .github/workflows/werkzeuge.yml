@@ -25,9 +25,13 @@ jobs:
           tool=werkzeuge/.build/release/odai-gallery
           "$tool" keygen "$RUNNER_TEMP/haupt" > /dev/null
           oeffentlich=$("$tool" keygen "$RUNNER_TEMP/katalog")
-          "$tool" certify "$RUNNER_TEMP/haupt" "$oeffentlich" 1 katalog/katalogschluessel.json
-          mkdir -p modules/de.beispiel
-          cp -R vorlage modules/de.beispiel/mein-modul
-          echo '{"account": 1}' > modules/de.beispiel/herausgeber.json
-          ODAI_GALLERY_CATALOG_KEY=$(cat "$RUNNER_TEMP/katalog") "$tool" build . | tee ausgabe.txt
-          grep -q "Katalog 1: 1 Module" ausgabe.txt
+          # Eigene Kopie nur mit der Vorlage: Das Ergebnis hängt nicht davon ab, welche Module es schon gibt.
+          kopie="$RUNNER_TEMP/kopie"
+          mkdir -p "$kopie/katalog" "$kopie/modules/de.beispiel"
+          "$tool" certify "$RUNNER_TEMP/haupt" "$oeffentlich" 1 "$kopie/katalog/katalogschluessel.json"
+          cp -R vorlage "$kopie/modules/de.beispiel/mein-modul"
+          echo '{"account": 1, "modules": {"mein-modul": {"de": "Ein Beispiel.", "en": "An example.", "symbol": "square.grid.2x2"}}}' > "$kopie/modules/de.beispiel/herausgeber.json"
+          ODAI_GALLERY_CATALOG_KEY=$(cat "$RUNNER_TEMP/katalog") "$tool" build "$kopie" | tee "$RUNNER_TEMP/ausgabe.txt"
+          grep -q "Katalog 1: 1 Module" "$RUNNER_TEMP/ausgabe.txt"
+          "$tool" packages "$kopie" "$RUNNER_TEMP/seite"
+          test -f "$RUNNER_TEMP/seite/pakete/de.beispiel.mein-modul/1.0/modul.json"
