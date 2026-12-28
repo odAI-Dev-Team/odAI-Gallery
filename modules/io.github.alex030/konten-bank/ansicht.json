@@ -1,0 +1,197 @@
+{
+  "format": 1,
+  "titel": {
+    "de": "Buchungen",
+    "en": "Transactions"
+  },
+  "listen": [
+    {
+      "liste": "buchungen",
+      "titel": {
+        "de": "Übersicht",
+        "en": "Overview"
+      },
+      "darstellung": "uebersicht",
+      "bausteine": [
+        {
+          "art": "monatswahl",
+          "feld": "datum"
+        },
+        {
+          "art": "kennzahl",
+          "titel": {
+            "de": "Ausgaben im Monat",
+            "en": "Spending This Month"
+          },
+          "rechnung": "summe",
+          "feld": "betrag",
+          "vorzeichen": "minus"
+        },
+        {
+          "art": "kennzahl",
+          "titel": {
+            "de": "Schnitt je Monat",
+            "en": "Monthly Average"
+          },
+          "rechnung": "schnitt",
+          "feld": "betrag",
+          "vorzeichen": "minus"
+        },
+        {
+          "art": "kennzahl",
+          "titel": {
+            "de": "Regelmäßig",
+            "en": "Repeating"
+          },
+          "rechnung": "summe",
+          "feld": "betrag",
+          "vorzeichen": "minus",
+          "nur": "regelmaessig"
+        },
+        {
+          "art": "kennzahl",
+          "titel": {
+            "de": "Teurer geworden",
+            "en": "Price Increases"
+          },
+          "rechnung": "anstieg",
+          "feld": "betrag",
+          "vorzeichen": "minus"
+        },
+        {
+          "art": "balkenzeit",
+          "titel": {
+            "de": "Ausgaben",
+            "en": "Spending"
+          },
+          "zeit": "datum",
+          "feld": "betrag",
+          "vorzeichen": "minus",
+          "teilen": "regelmaessig",
+          "schnitt": true
+        },
+        {
+          "art": "balkengruppe",
+          "titel": {
+            "de": "Kategorien",
+            "en": "Categories"
+          },
+          "gruppe": "kategorie",
+          "feld": "betrag",
+          "vorzeichen": "minus"
+        },
+        {
+          "art": "stufenlinie",
+          "titel": {
+            "de": "Teurer geworden",
+            "en": "Price Increases"
+          },
+          "gruppe": "empfaenger",
+          "feld": "betrag"
+        },
+        {
+          "art": "hinweis",
+          "text": {
+            "de": "odAI rechnet nur zusammen, was in deinen Kontoauszügen steht. Das ist keine Steuer-, Anlage- oder Schuldnerberatung.",
+            "en": "odAI only adds up what’s in your bank statements. This isn’t tax, investment, or debt advice."
+          }
+        }
+      ]
+    },
+    {
+      "liste": "buchungen",
+      "titel": {
+        "de": "Buchungen",
+        "en": "Transactions"
+      },
+      "darstellung": "liste",
+      "felder": [
+        "empfaenger",
+        "datum",
+        "betrag"
+      ],
+      "bausteine": [
+        {
+          "art": "monatswahl",
+          "feld": "datum"
+        },
+        {
+          "art": "summe",
+          "titel": {
+            "de": "Ausgaben",
+            "en": "Spending"
+          },
+          "feld": "betrag",
+          "vorzeichen": "minus"
+        },
+        {
+          "art": "summe",
+          "titel": {
+            "de": "Eingänge",
+            "en": "Income"
+          },
+          "feld": "betrag",
+          "vorzeichen": "plus"
+        },
+        {
+          "art": "gruppe",
+          "feld": "kategorie",
+          "summe": "betrag",
+          "anzahl": true
+        },
+        {
+          "art": "detail",
+          "felder": [
+            "betrag",
+            "datum",
+            "konto",
+            "bisher",
+            "zweck",
+            "kategorie",
+            "regelmaessig"
+          ]
+        },
+        {
+          "art": "hinweis",
+          "text": {
+            "de": "Das ist keine Steuer-, Anlage- oder Schuldnerberatung. Maßgeblich ist der Auszug deiner Bank.",
+            "en": "This isn’t tax, investment, or debt advice. Your bank’s statement is what counts."
+          }
+        }
+      ]
+    },
+    {
+      "liste": "buchungen",
+      "titel": {
+        "de": "Regelmäßig",
+        "en": "Repeating"
+      },
+      "darstellung": "liste",
+      "nur": "regelmaessig",
+      "felder": [
+        "empfaenger",
+        "regelmaessig",
+        "betrag"
+      ],
+      "bausteine": [
+        {
+          "art": "detail",
+          "felder": [
+            "betrag",
+            "datum",
+            "konto",
+            "kategorie",
+            "regelmaessig"
+          ]
+        },
+        {
+          "art": "hinweis",
+          "text": {
+            "de": "Regelmäßig heißt: gleicher Empfänger, ähnlicher Betrag, gleicher Abstand. Ob ein Vertrag noch läuft, weiß odAI nicht.",
+            "en": "Repeating means same payee, similar amount, same interval. odAI doesn’t know whether a contract is still active."
+          }
+        }
+      ]
+    }
+  ]
+}
