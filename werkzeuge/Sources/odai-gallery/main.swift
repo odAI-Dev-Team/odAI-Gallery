@@ -8,6 +8,7 @@ import ModuleFormat
 //                                                     Hauptschlüssel bestätigt den Katalogschlüssel (nur auf dem Mac des Betreibers)
 //   odai-gallery build <repo>                         Katalog bauen und signieren; Katalogschlüssel aus ODAI_GALLERY_CATALOG_KEY (base64),
 //                                                     Zertifikat aus <repo>/katalog/katalogschluessel.json
+//   odai-gallery packages <repo> <ordner>             Pakete aus dem gebauten Katalog zum Veröffentlichen ablegen
 func fail(_ text: String, code: Int32 = 2) -> Never {
     FileHandle.standardError.write(Data((text + "\n").utf8))
     exit(code)
@@ -62,6 +63,17 @@ case "build":
     } catch {
         fail(String(describing: error), code: 1)
     }
+case "packages":
+    guard arguments.count == 3 else { fail("Aufruf: odai-gallery packages <repo> <ordner>") }
+    let repo = URL(filePath: arguments[1])
+    do {
+        let signed = try GalleryTrust.decoder().decode(SignedGalleryCatalog.self, from: Data(contentsOf: repo.appending(path: "katalog/katalog.json")))
+        let catalog = try GalleryTrust.decoder().decode(GalleryCatalog.self, from: signed.payload)
+        try GalleryBuild.copyPackages(of: catalog, repo: repo, to: URL(filePath: arguments[2]))
+        print("Pakete: \(catalog.modules.count)")
+    } catch {
+        fail(String(describing: error), code: 1)
+    }
 default:
-    fail("Aufruf: odai-gallery keygen | certify | build")
+    fail("Aufruf: odai-gallery keygen | certify | build | packages")
 }
