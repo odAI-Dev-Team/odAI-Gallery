@@ -17,7 +17,7 @@ public enum ModuleCheck {
 
     public enum Finding: Codable, Sendable, Hashable {
         // Fehler: Das Paket wird nicht angenommen.
-        case missingManifest, unreadableManifest(String), manifest(String), missingView, unreadableView
+        case missingManifest, unreadableManifest(String), manifest(String), missingView, unreadableView, view(ModuleViewSpec.Problem)
         case symlink(String), forbiddenFile(String), tooManyFiles(Int), fileTooLarge(String), packageTooLarge
         case undeclaredFile(String), missingFile(String), checksumMismatch(String)
         case undeclaredScripts([String])
@@ -59,8 +59,13 @@ public enum ModuleCheck {
             findings.append(.missingManifest)
         }
         if let url = files[viewName] {
-            let ok = (try? Data(contentsOf: url)).flatMap { try? JSONSerialization.jsonObject(with: $0) } is [String: Any]
-            if !ok { findings.append(.unreadableView) }
+            let data = try? Data(contentsOf: url)
+            if let data, (try? JSONSerialization.jsonObject(with: data)) is [String: Any] {
+                // Ohne lesbares Manifest ist nicht bekannt, welche Listen und Felder es gibt.
+                if let manifest { findings += manifest.view(data).problems.map(Finding.view) }
+            } else {
+                findings.append(.unreadableView)
+            }
         } else {
             findings.append(.missingView)
         }
@@ -169,10 +174,12 @@ public enum ModuleCheck {
         switch problem {
         case .badID: "badID"
         case .missingName: "missingName"
+        case .badEnglishName: "badEnglishName"
         case .unsupportedFormat(let version): "unsupportedFormat(\(version))"
         case .discreetNotLocal: "discreetNotLocal"
         case .discreetListShareable(let id): "discreetListShareable(\(id))"
         case .otherModulesNotAllowed: "otherModulesNotAllowed"
+        case .writeNotAllowed(let source): "writeNotAllowed(\(source.rawValue))"
         case .duplicateList(let id): "duplicateList(\(id))"
         case .badListID(let id): "badListID(\(id))"
         case .badFilePath(let path): "badFilePath(\(path))"
@@ -190,6 +197,7 @@ extension ModuleCheck.Finding {
         case .manifest(let problem): "Manifest: \(problem)"
         case .missingView: "ansicht.json fehlt."
         case .unreadableView: "ansicht.json ist kein JSON-Objekt."
+        case .view(let problem): "Ansicht: \(problem.text(german: true))"
         case .symlink(let path): "Verknüpfung nicht erlaubt: \(path)"
         case .forbiddenFile(let path): "Programmdatei nicht erlaubt: \(path)"
         case .tooManyFiles(let count): "Zu viele Dateien: \(count) (höchstens \(ModuleCheck.maxFiles))"
@@ -211,6 +219,7 @@ extension ModuleCheck.Finding {
         case .manifest(let problem): "Manifest: \(problem)"
         case .missingView: "ansicht.json is missing."
         case .unreadableView: "ansicht.json is not a JSON object."
+        case .view(let problem): "View: \(problem.text(german: false))"
         case .symlink(let path): "Links aren't allowed: \(path)"
         case .forbiddenFile(let path): "Program files aren't allowed: \(path)"
         case .tooManyFiles(let count): "Too many files: \(count) (at most \(ModuleCheck.maxFiles))"
@@ -240,5 +249,12 @@ extension ModuleCheck.Report {
             lines += ["", "## Hinweise / Notes"] + warnings.map { "- \($0.text) / \($0.englishText)" }
         }
         return lines.joined(separator: "\n") + "\n"
+    }
+}
+
+extension ModuleManifest {
+    /// Liest die Ansicht dieses Moduls: nur mit den Feldern seiner Datenquellen und für seine Listen.
+    public func view(_ data: Data) -> (spec: ModuleViewSpec?, problems: [ModuleViewSpec.Problem]) {
+        ModuleViewSpec.read(data, sources: Set(permissions.compactMap(\.source)), lists: Set(effectiveLists.map(\.id)))
     }
 }

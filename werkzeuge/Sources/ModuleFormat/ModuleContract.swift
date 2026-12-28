@@ -43,6 +43,8 @@ public enum ModulePermissionLevel: Int, Codable, Sendable, Comparable, CaseItera
 /// Feste Datenquellen, die ein Modul lesen darf (dazu Projekte, Scan/Foto, Teilen-Menü; keine Kontakte).
 public enum ModuleDataSource: String, Codable, Sendable, CaseIterable {
     case mail, calendar, reminders, files, projects, scan, shareSheet
+    /// Kontoauszüge, die die Person selbst auswählt (CSV, CAMT.052/053, ZIP davon). Nur lesen, keine Bankverbindung.
+    case bankStatement
     /// Andere Module lesen darf nur Heute.
     case otherModules
 }
@@ -87,6 +89,8 @@ public struct ModuleManifest: Codable, Sendable, Hashable, Identifiable {
     public var id: String
     public var publisherID: String
     public var name: String
+    /// Name für alle Sprachen außer Deutsch. Fehlt er, gilt überall `name`.
+    public var nameEN: String?
     public var version: String
     public var formatVersion: Int
     public var storageClass: ModuleStorageClass
@@ -99,12 +103,13 @@ public struct ModuleManifest: Codable, Sendable, Hashable, Identifiable {
     /// Stufe 3 erklärt das Paket selbst; gilt nur mit Prüfung durch odAI oder als Firmenmodul.
     public var needsExtended: Bool
 
-    public init(id: String, publisherID: String, name: String, version: String, formatVersion: Int = currentFormatVersion,
+    public init(id: String, publisherID: String, name: String, nameEN: String? = nil, version: String, formatVersion: Int = currentFormatVersion,
                 storageClass: ModuleStorageClass, permissions: [ModulePermission] = [], lists: [ModuleList] = [],
                 files: [String: String] = [:], discreet: Bool = false, needsExtended: Bool = false) {
         self.id = id
         self.publisherID = publisherID
         self.name = name
+        self.nameEN = nameEN
         self.version = version
         self.formatVersion = formatVersion
         self.storageClass = storageClass
@@ -114,6 +119,9 @@ public struct ModuleManifest: Codable, Sendable, Hashable, Identifiable {
         self.discreet = discreet
         self.needsExtended = needsExtended
     }
+
+    /// Name zum Anzeigen.
+    public func name(german: Bool) -> String { german ? name : nameEN ?? name }
 
     /// Die höchste Stufe, die das Modul braucht.
     public var level: ModulePermissionLevel {
@@ -127,8 +135,8 @@ public struct ModuleManifest: Codable, Sendable, Hashable, Identifiable {
     }
 
     public enum Problem: Equatable, Sendable {
-        case badID, missingName, unsupportedFormat(Int), discreetNotLocal, discreetListShareable(String),
-             otherModulesNotAllowed, duplicateList(String), badListID(String), badFilePath(String), badChecksum(String)
+        case badID, missingName, badEnglishName, unsupportedFormat(Int), discreetNotLocal, discreetListShareable(String),
+             otherModulesNotAllowed, writeNotAllowed(ModuleDataSource), duplicateList(String), badListID(String), badFilePath(String), badChecksum(String)
     }
 
     /// Prüft das Manifest vor dem Import. Leer heißt: in Ordnung.
@@ -137,9 +145,11 @@ public struct ModuleManifest: Codable, Sendable, Hashable, Identifiable {
         var found: [Problem] = []
         if !Self.isValidID(id) || !Self.isValidID(publisherID) { found.append(.badID) }
         if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { found.append(.missingName) }
+        if let nameEN, nameEN.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || nameEN.count > 60 || nameEN.contains(where: \.isNewline) { found.append(.badEnglishName) }
         if formatVersion < 1 || formatVersion > Self.currentFormatVersion { found.append(.unsupportedFormat(formatVersion)) }
         if discreet, storageClass != .local { found.append(.discreetNotLocal) }
         if !isToday, permissions.contains(where: { $0.source == .otherModules }) { found.append(.otherModulesNotAllowed) }
+        if permissions.contains(where: { $0.source == .bankStatement && $0.write }) { found.append(.writeNotAllowed(.bankStatement)) }
         var seen = Set<String>()
         for list in lists {
             if !seen.insert(list.id).inserted { found.append(.duplicateList(list.id)) }
@@ -180,13 +190,17 @@ public struct ModuleLayout: Codable, Sendable, Equatable {
     public private(set) var lastOpened: [String: Date] = [:]
     /// Wie viele Module bisher von selbst angeheftet wurden (zählt nicht zurück, wenn man eins löst).
     public private(set) var autoPinned: Int = 0
+    /// Wann ein Modul zuletzt ein- oder ausgeschaltet wurde, auch für ausgeschaltete. `nil`: Stand einer Version, die das nicht kennt.
+    private var switched: [String: Date]?
 
     public init() {}
 
     /// Ein neues Modul. `pin`: der Schalter im Installieren-Blatt; ohne Angabe gilt die Regel der ersten fünf.
-    public mutating func install(_ id: String, pin: Bool? = nil, now: Date = Date()) {
+    /// `byPerson`: nur dann zählt es beim Abgleich als Einschalten, nicht bei Vorgaben der Firma.
+    public mutating func install(_ id: String, pin: Bool? = nil, now: Date = Date(), byPerson: Bool = true) {
         guard !installed.contains(id) else { return }
         installed.append(id)
+        if byPerson { switched = (switched ?? [:]).merging([id: now]) { $1 } }
         lastOpened[id] = now
         let shouldPin = pin ?? (autoPinned < Self.autoPinLimit)
         if pin == nil, shouldPin { autoPinned += 1 }
@@ -194,11 +208,25 @@ public struct ModuleLayout: Codable, Sendable, Equatable {
     }
 
     /// Entfernt das Modul aus der Anordnung. Seine Einträge bleiben, das entscheidet die Person getrennt.
-    public mutating func uninstall(_ id: String) {
+    public mutating func uninstall(_ id: String, now: Date = Date()) {
+        forget(id)
+        switched = (switched ?? [:]).merging([id: now]) { $1 }
+    }
+
+    private mutating func forget(_ id: String) {
         installed.removeAll { $0 == id }
         pinned.removeAll { $0 == id }
         lastOpened[id] = nil
+        switched?[id] = nil
     }
+
+    /// Nimmt Module heraus, ohne eine Spur zu hinterlassen, auch schon ausgeschaltete: für lokale Module, deren Kennung nicht in iCloud gehört.
+    public mutating func forget(where matches: (String) -> Bool) {
+        for id in Set(installed).union((switched ?? [:]).keys) where matches(id) { forget(id) }
+    }
+
+    /// Ab jetzt zählt je Modul das spätere Ein- oder Ausschalten.
+    public mutating func tracksSwitching() { switched = switched ?? [:] }
 
     public mutating func setPinned(_ id: String, _ value: Bool) {
         guard installed.contains(id) else { return }
@@ -244,11 +272,26 @@ public struct ModuleLayout: Codable, Sendable, Equatable {
         return now.timeIntervalSince(last) >= Double(Self.unusedDays) * 86_400
     }
 
-    /// Legt zwei Stände zusammen (iCloud-Abgleich): installiert, angeheftet und Reihenfolge vom zuletzt geänderten
-    /// Stand (so kommt ein entferntes Modul nicht zurück), zuletzt geöffnet je Modul das spätere Datum.
+    /// Legt zwei Stände zusammen (iCloud-Abgleich): Reihenfolge vom zuletzt geänderten Stand, zuletzt geöffnet je Modul das
+    /// spätere Datum. Ob ein Modul an ist, entscheidet je Modul das spätere Ein- oder Ausschalten: Sonst gingen Module wieder aus,
+    /// wenn man auf zwei Geräten welche einschaltet, bevor sie sich abgleichen. Kennt der neuere Stand das nicht, gilt seine Liste.
     public func merged(with other: ModuleLayout, otherIsNewer: Bool) -> ModuleLayout {
         var result = otherIsNewer ? other : self
         let older = otherIsNewer ? self : other
+        if var switched = result.switched {
+            for (id, date) in older.switched ?? [:] where switched[id].map({ $0 < date }) ?? true {
+                switched[id] = date
+                if !older.installed.contains(id) {
+                    result.installed.removeAll { $0 == id }
+                    result.pinned.removeAll { $0 == id }
+                    result.lastOpened[id] = nil
+                } else if !result.installed.contains(id) {
+                    result.installed.append(id)
+                    if older.pinned.contains(id) { result.pinned.append(id) }
+                }
+            }
+            result.switched = switched
+        }
         for (id, date) in older.lastOpened where result.installed.contains(id) {
             result.lastOpened[id] = max(result.lastOpened[id] ?? date, date)
         }

@@ -11,6 +11,8 @@ public struct GalleryCatalog: Codable, Sendable, Equatable {
     public struct Entry: Codable, Sendable, Equatable {
         public var id: String
         public var name: String
+        /// Aus dem Manifest, für alle Sprachen außer Deutsch.
+        public var nameEN: String?
         public var version: String
         /// Feste GitHub-Kontonummer des Herausgebers (nicht der Name, der sich ändern kann).
         public var publisherAccount: Int
@@ -19,16 +21,22 @@ public struct GalleryCatalog: Codable, Sendable, Equatable {
         public var level: ModulePermissionLevel
         /// „Geprüft von odAI“: Voraussetzung für Stufe 3 aus der Galerie.
         public var reviewed: Bool
-        public init(id: String, name: String, version: String, publisherAccount: Int, manifestSHA256: String,
-                    level: ModulePermissionLevel, reviewed: Bool = false) {
+        /// Beschreibung für die Liste „Aus der Galerie“ und SF-Symbol. Fehlt in Katalogen vor der ersten Aufnahme.
+        public var summary: GallerySummary?
+        public init(id: String, name: String, nameEN: String? = nil, version: String, publisherAccount: Int, manifestSHA256: String,
+                    level: ModulePermissionLevel, reviewed: Bool = false, summary: GallerySummary? = nil) {
             self.id = id
             self.name = name
+            self.nameEN = nameEN
             self.version = version
             self.publisherAccount = publisherAccount
             self.manifestSHA256 = manifestSHA256
             self.level = level
             self.reviewed = reviewed
+            self.summary = summary
         }
+
+        public func name(german: Bool) -> String { german ? name : nameEN ?? name }
     }
 
     public struct Block: Codable, Sendable, Equatable {
@@ -68,6 +76,38 @@ public struct GalleryCatalog: Codable, Sendable, Equatable {
     }
 
     public func isWithdrawn(_ id: String) -> Bool { withdrawn.contains(id) }
+}
+
+/// Was die Galerie über ein Modul sagt. Steht in `herausgeber.json`, nicht im Paket, und wird mit dem Katalog signiert.
+public struct GallerySummary: Codable, Sendable, Equatable {
+    public var de: String
+    public var en: String
+    public var symbol: String
+    public init(de: String, en: String, symbol: String) { (self.de, self.en, self.symbol) = (de, en, symbol) }
+
+    /// Kurz, einzeilig und ein Symbolname aus Kleinbuchstaben, Ziffern und Punkten.
+    public var isValid: Bool {
+        [de, en].allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty && $0.count <= 200 && !$0.contains(where: \.isNewline) }
+            && !symbol.isEmpty && symbol.count <= 64 && symbol.allSatisfy { $0.isASCII && ($0.isLowercase || $0.isNumber || $0 == ".") }
+    }
+}
+
+/// Wo die Pakete neben dem Katalog liegen: `pakete/<kennung>/<version>/<datei>`.
+public enum GalleryPackages {
+    public static let folder = "pakete"
+
+    /// `nil`, wenn Kennung oder Version nicht in eine Adresse gehören.
+    public static func path(id: String, version: String) -> String? {
+        guard ModuleManifest.isValidID(id), isValidVersion(version) else { return nil }
+        return "\(folder)/\(id)/\(version)"
+    }
+
+    /// Buchstaben, Ziffern und Bindestriche, mit einzelnen Punkten dazwischen.
+    public static func isValidVersion(_ version: String) -> Bool {
+        version.count <= 32 && version.split(separator: ".", omittingEmptySubsequences: false).allSatisfy { part in
+            !part.isEmpty && part.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
+        }
+    }
 }
 
 /// Vom Hauptschlüssel bestätigter Katalogschlüssel.

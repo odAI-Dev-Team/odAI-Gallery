@@ -41,7 +41,11 @@ jobs:
           ODAI_GALLERY_CATALOG_KEY: ${{ secrets.KATALOG_SCHLUESSEL }}
         run: werkzeuge/.build/release/odai-gallery build .
       - name: Seite zusammenstellen
-        run: mkdir -p seite/katalog && cp katalog/katalog.json seite/katalog/
+        run: |
+          set -euo pipefail
+          mkdir -p seite/katalog
+          cp katalog/katalog.json seite/katalog/
+          werkzeuge/.build/release/odai-gallery packages . seite
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: seite
