@@ -1,0 +1,10 @@
+{
+  "account": 1160611,
+  "modules": {
+    "konten-bank": {
+      "de": "Kontoauszüge öffnen und sehen, wofür das Geld ausgegeben wurde.",
+      "en": "Open bank statements and see where the money went.",
+      "symbol": "building.columns"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "id": "io.github.alex030.konten-bank",
+  "publisherID": "io.github.alex030",
+  "name": "Konten und Bank",
+  "nameEN": "Accounts and Banking",
+  "version": "1.0",
+  "formatVersion": 1,
+  "storageClass": "personal",
+  "permissions": [
+    {
+      "source": "bankStatement",
+      "write": false
+    }
+  ],
+  "lists": [
+    {
+      "id": "buchungen",
+      "title": "Buchungen",
+      "shareable": false
+    }
+  ],
+  "files": {
+    "ansicht.json": "1af746602446cf52600767f8ef4cdb7e7104d3393b6ba6ac961408f66c70e6e3",
+    "anweisungen.md": "249e412af7496d9b52a451b73a3219bd2a5500a89a7f8badef2bf6fefaed993c"
+  },
+  "discreet": false,
+  "needsExtended": false
+}
